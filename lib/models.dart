@@ -27,11 +27,13 @@ class Subject {
 class Chapter {
   final String id;
   final String name;
+  final String description;
   final String subjectId;
 
   Chapter({
     required this.id,
     required this.name,
+    required this.description,
     required this.subjectId,
   });
 
@@ -40,7 +42,29 @@ class Chapter {
     return Chapter(
       id: doc.id,
       name: data['name'] ?? '',
+      description: data['description'] ?? '',
       subjectId: data['subjectId'] ?? '',
+    );
+  }
+}
+
+class Quiz {
+  final String id;
+  final String title;
+  final int numberOfQuestions;
+
+  Quiz({
+    required this.id,
+    required this.title,
+    required this.numberOfQuestions,
+  });
+
+  factory Quiz.fromFirestore(DocumentSnapshot doc) {
+    Map<String, dynamic> data = doc.data() as Map<String, dynamic>;
+    return Quiz(
+      id: doc.id,
+      title: data['title'] ?? '',
+      numberOfQuestions: data['numberOfQuestions'] ?? 0,
     );
   }
 }

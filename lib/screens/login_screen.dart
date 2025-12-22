@@ -21,6 +21,7 @@ class _LoginScreenState extends State<LoginScreen> {
     }
     final user = await _auth.signIn(
         _emailController.text, _passwordController.text);
+    if (!mounted) return;
     if (user != null) {
       context.go('/home');
     } else {

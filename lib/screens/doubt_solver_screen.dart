@@ -110,7 +110,7 @@ class _DoubtSolverScreenState extends State<DoubtSolverScreen> {
         color: Theme.of(context).cardColor,
         boxShadow: [
           BoxShadow(
-            color: Colors.grey.withOpacity(0.2),
+            color: Colors.grey.withAlpha(51), // Replaced withOpacity
             spreadRadius: 1,
             blurRadius: 5,
           ),

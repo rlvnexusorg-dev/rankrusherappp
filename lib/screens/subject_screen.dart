@@ -1,74 +1,97 @@
-
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:rank_rusher/models.dart';
+import 'package:rank_rusher/services/firebase_service.dart';
 
 class SubjectScreen extends StatelessWidget {
-  const SubjectScreen({super.key});
+  final String subjectId;
+
+  const SubjectScreen({super.key, required this.subjectId});
 
   @override
   Widget build(BuildContext context) {
-    // Dummy data for subjects
-    final List<Map<String, dynamic>> subjects = [
-      {
-        'name': 'Physics',
-        'description': 'Mechanics, Thermodynamics, Electromagnetism, etc.',
-        'icon': Icons.science_outlined,
-      },
-      {
-        'name': 'Chemistry',
-        'description': 'Organic, Inorganic, Physical, Analytical, etc.',
-        'icon': Icons.science,
-      },
-      {
-        'name': 'Biology',
-        'description': 'Zoology, Botany, Genetics, Ecology, etc.',
-        'icon': Icons.biotech,
-      },
-      {
-        'name': 'Maths',
-        'description': 'Algebra, Geometry, Trigonometry, Calculus, etc.',
-        'icon': Icons.calculate,
-      },
-      {
-        'name': 'History',
-        'description': 'Ancient, Medieval, Modern, World History, etc.',
-        'icon': Icons.history_edu,
-      },
-      {
-        'name': 'Geography',
-        'description': 'Physical, Human, Environmental, World Geography, etc.',
-        'icon': Icons.map,
-      },
-    ];
-
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Subjects'),
+        title: const Text('Chapters'),
       ),
-      body: ListView.builder(
-        padding: const EdgeInsets.all(8.0),
-        itemCount: subjects.length,
-        itemBuilder: (context, index) {
-          final subject = subjects[index];
-          return Card(
-            elevation: 2.0,
-            margin: const EdgeInsets.symmetric(vertical: 8.0, horizontal: 16.0),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12.0),
-            ),
-            child: ListTile(
-              contentPadding: const EdgeInsets.all(16.0),
-              leading: Icon(subject['icon'], size: 40.0, color: Theme.of(context).colorScheme.primary),
-              title: Text(
-                subject['name'],
-                style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.bold,
+      body: FutureBuilder<Subject?>(
+        future: FirebaseService.getSubject(subjectId),
+        builder: (context, subjectSnapshot) {
+          if (subjectSnapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (subjectSnapshot.hasError || !subjectSnapshot.hasData) {
+            return const Center(child: Text('Subject not found.'));
+          }
+
+          final subject = subjectSnapshot.data!;
+
+          return StreamBuilder<List<Chapter>>(
+            stream: FirebaseService.getChapters(subjectId),
+            builder: (context, chapterSnapshot) {
+              if (chapterSnapshot.connectionState == ConnectionState.waiting) {
+                return const Center(child: CircularProgressIndicator());
+              }
+              if (chapterSnapshot.hasError) {
+                return Center(child: Text('Error: ${chapterSnapshot.error}'));
+              }
+
+              final chapters = chapterSnapshot.data ?? [];
+
+              return CustomScrollView(
+                slivers: [
+                  SliverToBoxAdapter(
+                    child: Hero(
+                      tag: 'subject_image_${subject.id}',
+                      child: Image.network(
+                        subject.thumbnail,
+                        fit: BoxFit.cover,
+                        height: 200,
+                        errorBuilder: (context, error, stackTrace) =>
+                            const Center(child: Icon(Icons.image_not_supported, size: 50, color: Colors.grey)),
+                      ),
                     ),
-              ),
-              subtitle: Text(subject['description']),
-              trailing: const Icon(Icons.arrow_forward_ios),
-              onTap: () => context.go('/chapters'), // Navigate to chapters for the selected subject
-            ),
+                  ),
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16.0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            subject.name,
+                            style: Theme.of(context).textTheme.headlineMedium?.copyWith(
+                                  fontWeight: FontWeight.bold,
+                                ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            subject.description,
+                            style: Theme.of(context).textTheme.bodyLarge,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  SliverList(
+                    delegate: SliverChildBuilderDelegate(
+                      (context, index) {
+                        final chapter = chapters[index];
+                        return Card(
+                          margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                          child: ListTile(
+                            title: Text(chapter.name),
+                            subtitle: Text(chapter.description),
+                            onTap: () => context.go('/subjects/$subjectId/chapters/${chapter.id}'),
+                          ),
+                        );
+                      },
+                      childCount: chapters.length,
+                    ),
+                  ),
+                ],
+              );
+            },
           );
         },
       ),

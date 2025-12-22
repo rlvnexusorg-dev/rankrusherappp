@@ -21,6 +21,7 @@ class _SignupScreenState extends State<SignupScreen> {
     if (_formKey.currentState!.validate()) {
       final user = await _auth.signUp(
           _emailController.text, _passwordController.text);
+      if (!mounted) return;
       if (user != null) {
         // TODO: Save user data to Firestore (e.g., full name)
         context.go(
