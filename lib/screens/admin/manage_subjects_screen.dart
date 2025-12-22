@@ -69,10 +69,10 @@ class _ManageSubjectsScreenState extends State<ManageSubjectsScreen> {
   }
 
   void _showSubjectDialog({Subject? subject}) {
-    final _nameController = TextEditingController(text: subject?.name);
-    final _descriptionController =
+    final nameController = TextEditingController(text: subject?.name);
+    final descriptionController =
         TextEditingController(text: subject?.description);
-    final _thumbnailController =
+    final thumbnailController =
         TextEditingController(text: subject?.thumbnail);
 
     showDialog(
@@ -84,15 +84,15 @@ class _ManageSubjectsScreenState extends State<ManageSubjectsScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               TextField(
-                controller: _nameController,
+                controller: nameController,
                 decoration: const InputDecoration(labelText: 'Name'),
               ),
               TextField(
-                controller: _descriptionController,
+                controller: descriptionController,
                 decoration: const InputDecoration(labelText: 'Description'),
               ),
               TextField(
-                controller: _thumbnailController,
+                controller: thumbnailController,
                 decoration: const InputDecoration(labelText: 'Thumbnail URL'),
               ),
             ],
@@ -104,9 +104,9 @@ class _ManageSubjectsScreenState extends State<ManageSubjectsScreen> {
             ),
             ElevatedButton(
               onPressed: () {
-                final name = _nameController.text;
-                final description = _descriptionController.text;
-                final thumbnail = _thumbnailController.text;
+                final name = nameController.text;
+                final description = descriptionController.text;
+                final thumbnail = thumbnailController.text;
 
                 if (name.isNotEmpty &&
                     description.isNotEmpty &&

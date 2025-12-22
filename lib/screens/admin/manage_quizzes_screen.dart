@@ -30,7 +30,7 @@ class _ManageQuizzesScreenState extends State<ManageQuizzesScreen> {
               }
               final subjects = snapshot.data!.docs;
               return DropdownButtonFormField<String>(
-                value: _selectedSubjectId,
+                initialValue: _selectedSubjectId,
                 hint: const Text('Select a Subject'),
                 onChanged: (value) {
                   setState(() {
@@ -60,7 +60,7 @@ class _ManageQuizzesScreenState extends State<ManageQuizzesScreen> {
                 }
                 final chapters = snapshot.data!.docs;
                 return DropdownButtonFormField<String>(
-                  value: _selectedChapterId,
+                  initialValue: _selectedChapterId,
                   hint: const Text('Select a Chapter'),
                   onChanged: (value) {
                     setState(() {
@@ -148,8 +148,8 @@ class _ManageQuizzesScreenState extends State<ManageQuizzesScreen> {
   }
 
   void _showQuizDialog({Quiz? quiz}) {
-    final _titleController = TextEditingController(text: quiz?.title);
-    final _numberOfQuestionsController =
+    final titleController = TextEditingController(text: quiz?.title);
+    final numberOfQuestionsController =
         TextEditingController(text: quiz?.numberOfQuestions.toString());
 
     showDialog(
@@ -161,11 +161,11 @@ class _ManageQuizzesScreenState extends State<ManageQuizzesScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               TextField(
-                controller: _titleController,
+                controller: titleController,
                 decoration: const InputDecoration(labelText: 'Title'),
               ),
               TextField(
-                controller: _numberOfQuestionsController,
+                controller: numberOfQuestionsController,
                 decoration: const InputDecoration(labelText: 'Number of Questions'),
                 keyboardType: TextInputType.number,
               ),
@@ -178,9 +178,9 @@ class _ManageQuizzesScreenState extends State<ManageQuizzesScreen> {
             ),
             ElevatedButton(
               onPressed: () {
-                final title = _titleController.text;
+                final title = titleController.text;
                 final numberOfQuestions =
-                    int.tryParse(_numberOfQuestionsController.text) ?? 0;
+                    int.tryParse(numberOfQuestionsController.text) ?? 0;
 
                 if (title.isNotEmpty) {
                   if (quiz == null) {

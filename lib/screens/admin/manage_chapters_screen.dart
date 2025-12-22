@@ -29,7 +29,7 @@ class _ManageChaptersScreenState extends State<ManageChaptersScreen> {
               }
               final subjects = snapshot.data!.docs;
               return DropdownButtonFormField<String>(
-                value: _selectedSubjectId,
+                initialValue: _selectedSubjectId,
                 hint: const Text('Select a Subject'),
                 onChanged: (value) {
                   setState(() {
@@ -115,8 +115,8 @@ class _ManageChaptersScreenState extends State<ManageChaptersScreen> {
   }
 
   void _showChapterDialog({Chapter? chapter}) {
-    final _nameController = TextEditingController(text: chapter?.name);
-    final _descriptionController =
+    final nameController = TextEditingController(text: chapter?.name);
+    final descriptionController =
         TextEditingController(text: chapter?.description);
 
     showDialog(
@@ -128,11 +128,11 @@ class _ManageChaptersScreenState extends State<ManageChaptersScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               TextField(
-                controller: _nameController,
+                controller: nameController,
                 decoration: const InputDecoration(labelText: 'Name'),
               ),
               TextField(
-                controller: _descriptionController,
+                controller: descriptionController,
                 decoration: const InputDecoration(labelText: 'Description'),
               ),
             ],
@@ -144,8 +144,8 @@ class _ManageChaptersScreenState extends State<ManageChaptersScreen> {
             ),
             ElevatedButton(
               onPressed: () {
-                final name = _nameController.text;
-                final description = _descriptionController.text;
+                final name = nameController.text;
+                final description = descriptionController.text;
 
                 if (name.isNotEmpty && description.isNotEmpty) {
                   if (chapter == null) {

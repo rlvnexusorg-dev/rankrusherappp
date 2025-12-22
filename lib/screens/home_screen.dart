@@ -385,7 +385,7 @@ class _HomeScreenState extends State<HomeScreen>
           ),
 
           _drawerTile(Icons.code, 'GitHub', 'https://github.com/rlvnexus'),
-          _drawerTile(Icons.chat, 'Chat Support', 'https://wa.me/919999999999'),
+          _drawerTile(Icons.chat, 'Chat Support', 'https://wa.me/+919304132912'),
           ListTile(
             leading: Stack(
               children: [
