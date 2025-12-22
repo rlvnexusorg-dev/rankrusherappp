@@ -1,9 +1,11 @@
 import 'dart:async';
 import 'dart:ui';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart'; // 🔥 haptic
 import 'package:go_router/go_router.dart';
 import 'package:rank_rusher/models.dart';
 import 'package:rank_rusher/services/firebase_service.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -12,18 +14,30 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends State<HomeScreen>
+    with SingleTickerProviderStateMixin {
   final TextEditingController _searchController = TextEditingController();
   final PageController _pageController = PageController();
 
   String _searchQuery = '';
   int _currentBanner = 0;
   int _currentBottomIndex = 0;
+
+  // 🔥 AI badge (fake unread count – later firebase se connect kar sakte ho)
+  int _aiUnreadCount = 1;
+
   Timer? _bannerTimer;
+  late AnimationController _bottomNavAnim;
 
   @override
   void initState() {
     super.initState();
+
+    _bottomNavAnim = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 280),
+    );
+
     _searchController.addListener(() {
       setState(() => _searchQuery = _searchController.text);
     });
@@ -42,6 +56,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   void dispose() {
+    _bottomNavAnim.dispose();
     _searchController.dispose();
     _pageController.dispose();
     _bannerTimer?.cancel();
@@ -52,8 +67,6 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-
     return Scaffold(
       appBar: AppBar(
         title: const Text(
@@ -63,25 +76,21 @@ class _HomeScreenState extends State<HomeScreen> {
         centerTitle: true,
       ),
 
-      // 🎬 Animated Drawer
       drawer: _buildAnimatedDrawer(context),
 
-      // 🤖 Glass FAB
       floatingActionButton: _glassFab(context),
 
-      bottomNavigationBar: _buildBottomNav(),
+      bottomNavigationBar: _buildAnimatedBottomNav(),
 
       body: ListView(
         children: [
           _onboardingBanner(),
           _buildBannerSlider(),
           const SizedBox(height: 16),
-
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: _buildSearchBar(),
           ),
-
           const Padding(
             padding: EdgeInsets.fromLTRB(20, 20, 20, 12),
             child: Text(
@@ -89,14 +98,13 @@ class _HomeScreenState extends State<HomeScreen> {
               style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
             ),
           ),
-
           _buildSubjects(),
         ],
       ),
     );
   }
 
-  // ================= ONBOARDING BANNER =================
+  // ================= ONBOARDING =================
 
   Widget _onboardingBanner() {
     return Padding(
@@ -117,39 +125,70 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // ================= GLASS FAB =================
+  // ================= FAB (AI + BADGE) =================
 
   Widget _glassFab(BuildContext context) {
-    return GestureDetector(
-      onTap: () => context.go('/doubt-solver'),
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(30),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
-            decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.25),
-              borderRadius: BorderRadius.circular(30),
-              border: Border.all(color: Colors.white30),
-            ),
-            child: const Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.psychology, color: Colors.white),
-                SizedBox(width: 8),
-                Text(
-                  'Ask AI',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.bold,
-                  ),
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        GestureDetector(
+          onTap: () {
+            HapticFeedback.lightImpact(); // 🔥 haptic
+            setState(() => _aiUnreadCount = 0);
+            context.go('/doubt-solver');
+          },
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(30),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.25),
+                  borderRadius: BorderRadius.circular(30),
+                  border: Border.all(color: Colors.white30),
                 ),
-              ],
+                child: const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.psychology, color: Colors.white),
+                    SizedBox(width: 8),
+                    Text(
+                      'Ask AI',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
         ),
-      ),
+
+        // 🔥 BADGE
+        if (_aiUnreadCount > 0)
+          Positioned(
+            top: -4,
+            right: -4,
+            child: Container(
+              padding: const EdgeInsets.all(6),
+              decoration: const BoxDecoration(
+                color: Colors.red,
+                shape: BoxShape.circle,
+              ),
+              child: Text(
+                '$_aiUnreadCount',
+                style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 10,
+                    fontWeight: FontWeight.bold),
+              ),
+            ),
+          ),
+      ],
     );
   }
 
@@ -219,9 +258,8 @@ class _HomeScreenState extends State<HomeScreen> {
         }
 
         final subjects = snapshot.data!
-            .where(
-              (s) => s.name.toLowerCase().contains(_searchQuery.toLowerCase()),
-            )
+            .where((s) =>
+                s.name.toLowerCase().contains(_searchQuery.toLowerCase()))
             .toList();
 
         return GridView.builder(
@@ -235,68 +273,93 @@ class _HomeScreenState extends State<HomeScreen> {
             childAspectRatio: 0.82,
           ),
           itemCount: subjects.length,
-          itemBuilder: (context, index) {
-            final subject = subjects[index];
-            return GestureDetector(
-              onTap: () => context.go('/subjects/${subject.id}'),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(22),
-                child: Stack(
-                  children: [
-                    Positioned.fill(
-                      child: Image.network(subject.thumbnail, fit: BoxFit.cover),
-                    ),
-                    Positioned.fill(
-                      child: Container(
-                        decoration: const BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.bottomCenter,
-                            end: Alignment.topCenter,
-                            colors: [Colors.black54, Colors.transparent],
-                          ),
-                        ),
-                      ),
-                    ),
-                    Positioned(
-                      bottom: 12,
-                      left: 12,
-                      right: 12,
-                      child: Text(
-                        subject.name,
-                        textAlign: TextAlign.center,
-                        maxLines: 2,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
+          itemBuilder: (context, index) =>
+              _buildSubjectCard(subjects[index]),
         );
       },
     );
   }
 
-  // ================= BOTTOM NAV =================
+  Widget _buildSubjectCard(Subject subject) {
+    return GestureDetector(
+      onTap: () => context.go('/subjects/${subject.id}'),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(22),
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: Image.network(subject.thumbnail, fit: BoxFit.cover),
+            ),
+            Positioned.fill(
+              child: Container(
+                decoration: const BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.bottomCenter,
+                    end: Alignment.topCenter,
+                    colors: [Colors.black54, Colors.transparent],
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              bottom: 12,
+              left: 12,
+              right: 12,
+              child: Text(
+                subject.name,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
-  Widget _buildBottomNav() {
-    return BottomNavigationBar(
-      currentIndex: _currentBottomIndex,
-      onTap: (i) {
-        setState(() => _currentBottomIndex = i);
-        if (i == 0) context.go('/');
-        if (i == 1) context.go('/quiz');
-        if (i == 2) context.go('/profile');
+  // ================= BOTTOM NAV (RIPPLE + HAPTIC) =================
+
+  Widget _buildAnimatedBottomNav() {
+    return AnimatedBuilder(
+      animation: _bottomNavAnim,
+      builder: (context, child) {
+        return Transform.translate(
+          offset: Offset(0, 6 * (1 - _bottomNavAnim.value)),
+          child: child,
+        );
       },
-      items: const [
-        BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Home'),
-        BottomNavigationBarItem(icon: Icon(Icons.quiz), label: 'Quiz'),
-        BottomNavigationBarItem(icon: Icon(Icons.person), label: 'Profile'),
-      ],
+      child: BottomNavigationBar(
+        currentIndex: _currentBottomIndex,
+        onTap: (i) {
+          HapticFeedback.selectionClick(); // 🔥 haptic
+          setState(() => _currentBottomIndex = i);
+          _bottomNavAnim.forward(from: 0);
+
+          if (i == 0) context.go('/');
+          if (i == 1) context.go('/quiz');
+          if (i == 2) context.go('/profile');
+        },
+        type: BottomNavigationBarType.fixed,
+        selectedItemColor: Theme.of(context).colorScheme.primary,
+        items: const [
+          BottomNavigationBarItem(
+            icon: Icon(Icons.home),
+            label: 'Home',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.quiz),
+            label: 'Quiz',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.person),
+            label: 'Profile',
+          ),
+        ],
+      ),
     );
   }
 
@@ -320,18 +383,39 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
           ),
-          _socialTile(Icons.facebook, 'Facebook',
-              'https://facebook.com'),
-          _socialTile(Icons.camera_alt, 'Instagram',
-              'https://instagram.com'),
-          _socialTile(Icons.link, 'Website',
-              'https://rlvnexus.org'),
+
+          _drawerTile(Icons.code, 'GitHub', 'https://github.com/rlvnexus'),
+          _drawerTile(Icons.chat, 'Chat Support', 'https://wa.me/919999999999'),
           ListTile(
-            leading: const Icon(Icons.support_agent),
-            title: const Text('Support'),
-            onTap: () {},
+            leading: Stack(
+              children: [
+                const Icon(Icons.psychology),
+                if (_aiUnreadCount > 0)
+                  Positioned(
+                    right: 0,
+                    top: 0,
+                    child: Container(
+                      width: 8,
+                      height: 8,
+                      decoration: const BoxDecoration(
+                        color: Colors.red,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            title: const Text('AI Chat'),
+            onTap: () {
+              setState(() => _aiUnreadCount = 0);
+              context.go('/doubt-solver');
+            },
           ),
+          _drawerTile(Icons.lightbulb_outline, 'Feature Request',
+              'https://rlvnexus.org/request'),
+
           const Spacer(),
+
           const Padding(
             padding: EdgeInsets.all(16),
             child: Text(
@@ -339,6 +423,7 @@ class _HomeScreenState extends State<HomeScreen> {
               style: TextStyle(color: Colors.grey),
             ),
           ),
+
           ListTile(
             leading: const Icon(Icons.logout),
             title: const Text('Logout'),
@@ -352,18 +437,14 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _socialTile(IconData icon, String title, String url) {
+  Widget _drawerTile(IconData icon, String title, String url) {
     return ListTile(
       leading: Icon(icon),
       title: Text(title),
-      onTap: () => launchUrl(Uri.parse(url),
-          mode: LaunchMode.externalApplication),
+      onTap: () async {
+        final uri = Uri.parse(url);
+        await launchUrl(uri, mode: LaunchMode.externalApplication);
+      },
     );
   }
-  
-  void launchUrl(Uri parse, {required mode}) {}
-}
-
-class LaunchMode {
-  static get externalApplication => null;
 }
