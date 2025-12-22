@@ -29,15 +29,11 @@ class _SplashScreenState extends State<SplashScreen>
     );
 
     _fadeController.forward();
-    _navigateToHome();
+    
+    // The navigation is now handled by the redirect in the router
+    // No need for a separate navigation function here
   }
 
-  void _navigateToHome() async {
-    await Future.delayed(const Duration(milliseconds: 3200));
-    if (mounted) {
-      context.go('/home');
-    }
-  }
 
   @override
   void dispose() {
