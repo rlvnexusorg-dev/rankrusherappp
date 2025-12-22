@@ -1,0 +1,40 @@
+{
+  "project_info": {
+    "project_number": "819627685958",
+    "firebase_url": "https://trufinds-b46bb-default-rtdb.asia-southeast1.firebasedatabase.app",
+    "project_id": "trufinds-b46bb",
+    "storage_bucket": "trufinds-b46bb.appspot.com"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:819627685958:android:dc74a2d555730459ea3247",
+        "android_client_info": {
+          "package_name": "com.rlvnexus.trufrinds"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "819627685958-sclfao6lq1vvuirvqe2ebocb8h97e8mv.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBwxdRVxcYK9ZLcI3ubyOjiF-LXLn20omE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "819627685958-sclfao6lq1vvuirvqe2ebocb8h97e8mv.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
