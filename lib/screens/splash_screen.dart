@@ -29,11 +29,19 @@ class _SplashScreenState extends State<SplashScreen>
     );
 
     _fadeController.forward();
-    
-    // The navigation is now handled by the redirect in the router
-    // No need for a separate navigation function here
+    _navigateToNextScreen();
   }
 
+  void _navigateToNextScreen() async {
+    // This delay allows the splash animation to complete.
+    await Future.delayed(const Duration(milliseconds: 3200));
+    if (mounted) {
+      // Attempt to navigate to the home screen. The router's redirect logic
+      // will intercept this and route the user correctly based on their
+      // authentication state.
+      context.go('/home');
+    }
+  }
 
   @override
   void dispose() {
@@ -63,18 +71,9 @@ class _SplashScreenState extends State<SplashScreen>
           child: Column(
             children: [
               const Spacer(),
-
-              // App Name / Logo Text
-             
-            
-
               const SizedBox(height: 20),
-
-              // Lottie Animation
               Lottie.asset('assets/animations/animation.json', height: 200),
-
               const SizedBox(height: 12),
-
               const Text(
                 'Level up your learning',
                 style: TextStyle(
@@ -83,12 +82,9 @@ class _SplashScreenState extends State<SplashScreen>
                   letterSpacing: 0.5,
                 ),
               ),
-
               const Spacer(),
-
-              // Footer
-              Column(
-                children: const [
+              const Column(
+                children: [
                   Text(
                     'Made with ❤️ in India',
                     style: TextStyle(color: Colors.white70, fontSize: 13),

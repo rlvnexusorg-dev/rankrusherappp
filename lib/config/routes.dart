@@ -89,18 +89,25 @@ final GoRouter router = GoRouter(
   ],
   redirect: (BuildContext context, GoRouterState state) async {
     final loggedIn = await FirebaseService.isLoggedIn();
-    final loggingIn = state.matchedLocation == '/login' ||
-        state.matchedLocation == '/signup' ||
-        state.matchedLocation == '/';
+    final onAuthScreens = state.matchedLocation == '/login' || state.matchedLocation == '/signup';
 
-    if (!loggedIn && !loggingIn) {
-      return '/';
+    // If the user is on the splash screen, let it display. The splash screen
+    // will navigate to /home, and this redirect will re-evaluate.
+    if (state.matchedLocation == '/') {
+      return null;
     }
 
-    if (loggedIn && loggingIn) {
+    // If the user is not logged in and not on an auth screen, redirect to login.
+    if (!loggedIn && !onAuthScreens) {
+      return '/login';
+    }
+
+    // If the user is logged in and on an auth screen, redirect to home.
+    if (loggedIn && onAuthScreens) {
       return '/home';
     }
 
+    // No redirect needed.
     return null;
   },
 );

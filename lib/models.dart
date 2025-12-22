@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+/// ================= SUBJECT =================
 class Subject {
   final String id;
   final String name;
@@ -14,7 +15,7 @@ class Subject {
   });
 
   factory Subject.fromFirestore(DocumentSnapshot doc) {
-    Map<String, dynamic> data = doc.data() as Map<String, dynamic>;
+    final data = doc.data() as Map<String, dynamic>;
     return Subject(
       id: doc.id,
       name: data['name'] ?? '',
@@ -24,6 +25,7 @@ class Subject {
   }
 }
 
+/// ================= CHAPTER =================
 class Chapter {
   final String id;
   final String name;
@@ -38,7 +40,7 @@ class Chapter {
   });
 
   factory Chapter.fromFirestore(DocumentSnapshot doc) {
-    Map<String, dynamic> data = doc.data() as Map<String, dynamic>;
+    final data = doc.data() as Map<String, dynamic>;
     return Chapter(
       id: doc.id,
       name: data['name'] ?? '',
@@ -48,6 +50,7 @@ class Chapter {
   }
 }
 
+/// ================= QUIZ =================
 class Quiz {
   final String id;
   final String title;
@@ -60,7 +63,7 @@ class Quiz {
   });
 
   factory Quiz.fromFirestore(DocumentSnapshot doc) {
-    Map<String, dynamic> data = doc.data() as Map<String, dynamic>;
+    final data = doc.data() as Map<String, dynamic>;
     return Quiz(
       id: doc.id,
       title: data['title'] ?? '',
@@ -69,6 +72,7 @@ class Quiz {
   }
 }
 
+/// ================= QUESTION =================
 class Question {
   final String id;
   final String question;
@@ -83,12 +87,46 @@ class Question {
   });
 
   factory Question.fromFirestore(DocumentSnapshot doc) {
-    Map<String, dynamic> data = doc.data() as Map<String, dynamic>;
+    final data = doc.data() as Map<String, dynamic>;
     return Question(
       id: doc.id,
       question: data['question'] ?? '',
       options: List<String>.from(data['options'] ?? []),
       answer: data['answer'] ?? '',
+    );
+  }
+}
+
+/// ================= BANNER (🔥 NEW) =================
+/// Firestore collection: banners
+/// Fields:
+///  - imageUrl (String)
+///  - title (optional)
+///  - actionRoute (optional)
+///  - isActive (bool, optional)
+class BannerModel {
+  final String id;
+  final String imageUrl;
+  final String? title;
+  final String? actionRoute;
+  final bool isActive;
+
+  BannerModel({
+    required this.id,
+    required this.imageUrl,
+    this.title,
+    this.actionRoute,
+    this.isActive = true,
+  });
+
+  factory BannerModel.fromFirestore(DocumentSnapshot doc) {
+    final data = doc.data() as Map<String, dynamic>;
+    return BannerModel(
+      id: doc.id,
+      imageUrl: data['imageUrl'] ?? '',
+      title: data['title'],
+      actionRoute: data['actionRoute'],
+      isActive: data['isActive'] ?? true,
     );
   }
 }

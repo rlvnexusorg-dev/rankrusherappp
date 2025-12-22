@@ -1,3 +1,5 @@
+import 'dart:async';
+import 'dart:ui';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:rank_rusher/models.dart';
@@ -12,325 +14,356 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   final TextEditingController _searchController = TextEditingController();
+  final PageController _pageController = PageController();
+
   String _searchQuery = '';
+  int _currentBanner = 0;
+  int _currentBottomIndex = 0;
+  Timer? _bannerTimer;
 
   @override
   void initState() {
     super.initState();
     _searchController.addListener(() {
-      setState(() {
-        _searchQuery = _searchController.text;
-      });
+      setState(() => _searchQuery = _searchController.text);
+    });
+
+    _bannerTimer = Timer.periodic(const Duration(seconds: 4), (_) {
+      if (_pageController.hasClients) {
+        _currentBanner = (_currentBanner + 1) % 5;
+        _pageController.animateToPage(
+          _currentBanner,
+          duration: const Duration(milliseconds: 500),
+          curve: Curves.easeInOut,
+        );
+      }
     });
   }
 
   @override
   void dispose() {
     _searchController.dispose();
+    _pageController.dispose();
+    _bannerTimer?.cancel();
     super.dispose();
   }
+
+  // ================= MAIN =================
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
 
     return Scaffold(
-      backgroundColor: theme.colorScheme.surface,
       appBar: AppBar(
         title: const Text(
           'RankRusher',
           style: TextStyle(fontWeight: FontWeight.w800),
         ),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.notifications_none_rounded),
-            onPressed: () {},
-          ),
-        ],
+        centerTitle: true,
       ),
-      drawer: _buildDrawer(context),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => context.go('/doubt-solver'),
-        icon: const Icon(Icons.psychology_alt_rounded),
-        label: const Text('Ask AI'),
-      ),
-      body: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+
+      // 🎬 Animated Drawer
+      drawer: _buildAnimatedDrawer(context),
+
+      // 🤖 Glass FAB
+      floatingActionButton: _glassFab(context),
+
+      bottomNavigationBar: _buildBottomNav(),
+
+      body: ListView(
         children: [
+          _onboardingBanner(),
+          _buildBannerSlider(),
+          const SizedBox(height: 16),
+
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-            child: _buildSearchBar(context),
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: _buildSearchBar(),
           ),
+
           const Padding(
-            padding: EdgeInsets.fromLTRB(20, 24, 20, 12),
+            padding: EdgeInsets.fromLTRB(20, 20, 20, 12),
             child: Text(
               'All Subjects',
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.bold,
-              ),
+              style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
             ),
           ),
-          Expanded(
-            child: StreamBuilder<List<Subject>>(
-              stream: FirebaseService.getSubjects(),
-              builder: (context, snapshot) {
-                if (snapshot.hasError) {
-                  return Center(child: Text('Error: ${snapshot.error}'));
-                }
 
-                if (snapshot.connectionState == ConnectionState.waiting) {
-                  return const Center(
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  );
-                }
-
-                final subjects = snapshot.data ?? [];
-                final filteredSubjects = subjects
-                    .where((s) => s.name
-                        .toLowerCase()
-                        .contains(_searchQuery.toLowerCase()))
-                    .toList();
-
-                if (filteredSubjects.isEmpty) {
-                  return const Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(Icons.menu_book_outlined,
-                            size: 60, color: Colors.grey),
-                        SizedBox(height: 12),
-                        Text(
-                          'No subjects found',
-                          style: TextStyle(
-                            fontSize: 16,
-                            color: Colors.grey,
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                }
-
-                return GridView.builder(
-                  padding: const EdgeInsets.all(16),
-                  gridDelegate:
-                      const SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: 2,
-                    crossAxisSpacing: 18,
-                    mainAxisSpacing: 18,
-                    childAspectRatio: 0.82,
-                  ),
-                  itemCount: filteredSubjects.length,
-                  itemBuilder: (context, index) {
-                    return _buildSubjectCard(
-                        context, filteredSubjects[index]);
-                  },
-                );
-              },
-            ),
-          ),
+          _buildSubjects(),
         ],
       ),
     );
   }
 
-  // ================= DRAWER =================
+  // ================= ONBOARDING BANNER =================
 
-  Drawer _buildDrawer(BuildContext context) {
-    final theme = Theme.of(context);
+  Widget _onboardingBanner() {
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(20),
+          gradient: const LinearGradient(
+            colors: [Color(0xff6a11cb), Color(0xff2575fc)],
+          ),
+        ),
+        child: const Text(
+          '🚀 Welcome to RankRusher!\nPrepare smarter. Learn faster.',
+          style: TextStyle(color: Colors.white, fontSize: 16),
+        ),
+      ),
+    );
+  }
 
-    return Drawer(
-      child: Column(
-        children: [
-          DrawerHeader(
+  // ================= GLASS FAB =================
+
+  Widget _glassFab(BuildContext context) {
+    return GestureDetector(
+      onTap: () => context.go('/doubt-solver'),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(30),
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
             decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  theme.colorScheme.primary,
-                  theme.colorScheme.primaryContainer,
-                ],
-              ),
+              color: Colors.white.withOpacity(0.25),
+              borderRadius: BorderRadius.circular(30),
+              border: Border.all(color: Colors.white30),
             ),
-            child: Row(
+            child: const Row(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Image.asset('assets/images/logo.png', height: 42),
-                const SizedBox(width: 14),
-                const Text(
-                  'RankRusher',
+                Icon(Icons.psychology, color: Colors.white),
+                SizedBox(width: 8),
+                Text(
+                  'Ask AI',
                   style: TextStyle(
-                    fontSize: 22,
-                    fontWeight: FontWeight.bold,
                     color: Colors.white,
+                    fontWeight: FontWeight.bold,
                   ),
                 ),
               ],
             ),
           ),
-          _drawerItem(
-            icon: Icons.home_outlined,
-            title: 'Home',
-            onTap: () => Navigator.pop(context),
+        ),
+      ),
+    );
+  }
+
+  // ================= BANNER =================
+
+  Widget _buildBannerSlider() {
+    return StreamBuilder<List<String>>(
+      stream: FirebaseService.getBannerImages(),
+      builder: (context, snapshot) {
+        if (!snapshot.hasData) {
+          return const SizedBox(
+            height: 180,
+            child: Center(child: CircularProgressIndicator()),
+          );
+        }
+
+        final banners = snapshot.data!;
+        if (banners.isEmpty) return const SizedBox();
+
+        return SizedBox(
+          height: 180,
+          child: PageView.builder(
+            controller: _pageController,
+            itemCount: banners.length,
+            onPageChanged: (i) => setState(() => _currentBanner = i),
+            itemBuilder: (context, index) {
+              return Padding(
+                padding: const EdgeInsets.all(12),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(24),
+                  child: Image.network(banners[index], fit: BoxFit.cover),
+                ),
+              );
+            },
           ),
-          _drawerItem(
-            icon: Icons.person_outline,
-            title: 'Profile',
-            onTap: () => context.go('/profile'),
+        );
+      },
+    );
+  }
+
+  // ================= SEARCH =================
+
+  Widget _buildSearchBar() {
+    return TextField(
+      controller: _searchController,
+      decoration: InputDecoration(
+        hintText: 'Search subjects, chapters...',
+        prefixIcon: const Icon(Icons.search),
+        filled: true,
+        fillColor: Colors.grey.shade100,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(32),
+          borderSide: BorderSide.none,
+        ),
+      ),
+    );
+  }
+
+  // ================= SUBJECTS =================
+
+  Widget _buildSubjects() {
+    return StreamBuilder<List<Subject>>(
+      stream: FirebaseService.getSubjects(),
+      builder: (context, snapshot) {
+        if (!snapshot.hasData) {
+          return const Center(child: CircularProgressIndicator());
+        }
+
+        final subjects = snapshot.data!
+            .where(
+              (s) => s.name.toLowerCase().contains(_searchQuery.toLowerCase()),
+            )
+            .toList();
+
+        return GridView.builder(
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          padding: const EdgeInsets.all(16),
+          gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: 2,
+            mainAxisSpacing: 18,
+            crossAxisSpacing: 18,
+            childAspectRatio: 0.82,
           ),
-          _drawerItem(
-            icon: Icons.history_outlined,
-            title: 'Test History',
-            onTap: () => context.go('/history'),
+          itemCount: subjects.length,
+          itemBuilder: (context, index) {
+            final subject = subjects[index];
+            return GestureDetector(
+              onTap: () => context.go('/subjects/${subject.id}'),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(22),
+                child: Stack(
+                  children: [
+                    Positioned.fill(
+                      child: Image.network(subject.thumbnail, fit: BoxFit.cover),
+                    ),
+                    Positioned.fill(
+                      child: Container(
+                        decoration: const BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.bottomCenter,
+                            end: Alignment.topCenter,
+                            colors: [Colors.black54, Colors.transparent],
+                          ),
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      bottom: 12,
+                      left: 12,
+                      right: 12,
+                      child: Text(
+                        subject.name,
+                        textAlign: TextAlign.center,
+                        maxLines: 2,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  // ================= BOTTOM NAV =================
+
+  Widget _buildBottomNav() {
+    return BottomNavigationBar(
+      currentIndex: _currentBottomIndex,
+      onTap: (i) {
+        setState(() => _currentBottomIndex = i);
+        if (i == 0) context.go('/');
+        if (i == 1) context.go('/quiz');
+        if (i == 2) context.go('/profile');
+      },
+      items: const [
+        BottomNavigationBarItem(icon: Icon(Icons.home), label: 'Home'),
+        BottomNavigationBarItem(icon: Icon(Icons.quiz), label: 'Quiz'),
+        BottomNavigationBarItem(icon: Icon(Icons.person), label: 'Profile'),
+      ],
+    );
+  }
+
+  // ================= DRAWER =================
+
+  Drawer _buildAnimatedDrawer(BuildContext context) {
+    return Drawer(
+      child: Column(
+        children: [
+          DrawerHeader(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                colors: [Color(0xff6a11cb), Color(0xff2575fc)],
+              ),
+            ),
+            child: const Align(
+              alignment: Alignment.bottomLeft,
+              child: Text(
+                'RankRusher\nA product by RLV Nexus',
+                style: TextStyle(color: Colors.white, fontSize: 18),
+              ),
+            ),
+          ),
+          _socialTile(Icons.facebook, 'Facebook',
+              'https://facebook.com'),
+          _socialTile(Icons.camera_alt, 'Instagram',
+              'https://instagram.com'),
+          _socialTile(Icons.link, 'Website',
+              'https://rlvnexus.org'),
+          ListTile(
+            leading: const Icon(Icons.support_agent),
+            title: const Text('Support'),
+            onTap: () {},
           ),
           const Spacer(),
-          const Divider(),
-          _drawerItem(
-            icon: Icons.logout_rounded,
-            title: 'Logout',
+          const Padding(
+            padding: EdgeInsets.all(16),
+            child: Text(
+              'Made with ❤️ in India',
+              style: TextStyle(color: Colors.grey),
+            ),
+          ),
+          ListTile(
+            leading: const Icon(Icons.logout),
+            title: const Text('Logout'),
             onTap: () async {
               await FirebaseService.signOut();
               if (mounted) context.go('/login');
             },
           ),
-          const SizedBox(height: 12),
         ],
       ),
     );
   }
 
-  Widget _drawerItem({
-    required IconData icon,
-    required String title,
-    required VoidCallback onTap,
-  }) {
+  Widget _socialTile(IconData icon, String title, String url) {
     return ListTile(
       leading: Icon(icon),
       title: Text(title),
-      onTap: onTap,
+      onTap: () => launchUrl(Uri.parse(url),
+          mode: LaunchMode.externalApplication),
     );
   }
+  
+  void launchUrl(Uri parse, {required mode}) {}
+}
 
-  // ================= SEARCH BAR =================
-
-  Widget _buildSearchBar(BuildContext context) {
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(30),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withOpacity(0.06),
-            blurRadius: 12,
-          ),
-        ],
-      ),
-      child: TextField(
-        controller: _searchController,
-        decoration: InputDecoration(
-          hintText: 'Search subjects…',
-          prefixIcon: const Icon(Icons.search),
-          suffixIcon: _searchQuery.isNotEmpty
-              ? IconButton(
-                  icon: const Icon(Icons.close),
-                  onPressed: () => _searchController.clear(),
-                )
-              : null,
-          filled: true,
-          fillColor: Theme.of(context).colorScheme.surface,
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(30),
-            borderSide: BorderSide.none,
-          ),
-        ),
-      ),
-    );
-  }
-
-  // ================= SUBJECT CARD =================
-
-  Widget _buildSubjectCard(BuildContext context, Subject subject) {
-    return GestureDetector(
-      onTap: () => context.go('/subjects/${subject.id}'),
-      child: Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(22),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.15),
-              blurRadius: 14,
-              offset: const Offset(0, 6),
-            ),
-          ],
-        ),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(22),
-          child: Stack(
-            children: [
-              Positioned.fill(
-                child: Image.network(
-                  subject.thumbnail,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => Container(
-                    color: Colors.grey.shade200,
-                    child: const Icon(Icons.image, size: 40),
-                  ),
-                ),
-              ),
-              Positioned.fill(
-                child: Container(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.bottomCenter,
-                      end: Alignment.topCenter,
-                      colors: [
-                        Colors.black.withOpacity(0.75),
-                        Colors.transparent,
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              Positioned(
-                bottom: 14,
-                left: 12,
-                right: 12,
-                child: Text(
-                  subject.name,
-                  maxLines: 2,
-                  textAlign: TextAlign.center,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-              Positioned(
-                top: 10,
-                right: 10,
-                child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: Colors.black.withOpacity(0.55),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: const Text(
-                    'NEW',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 10,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+class LaunchMode {
+  static get externalApplication => null;
 }
